@@ -937,7 +937,7 @@
     // If opened at 127.0.0.1 or localhost, use local backend directly.
     // Otherwise (Firebase hosted), try tunnel first; fall back to local 127.0.0.1 (works when browser is on same machine as backend).
     const IS_LOCAL = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-    const TUNNEL_API = 'https://cybershield-mpn1.onrender.com';
+    const TUNNEL_API = 'https://cybershield-1-zthi.onrender.com';
     const LOCAL_API  = 'http://127.0.0.1:8000';
     const API = IS_LOCAL ? LOCAL_API : TUNNEL_API;
 
