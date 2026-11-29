@@ -79,6 +79,7 @@ def static_malware_triage(filename: str, content_type: str, size: int, sample: b
         b"regsvr32",
     )
     matches = [item.decode("ascii") for item in suspicious_strings if item in sample_lower]
+    has_eicar = b"eicar-standard-antivirus-test-file" in sample_lower
 
     is_executable = sample.startswith(b"MZ") or sample.startswith(b"\x7fELF")
     is_script = name.endswith((".js", ".py", ".vbs", ".ps1", ".bat", ".cmd", ".hta"))
@@ -94,21 +95,27 @@ def static_malware_triage(filename: str, content_type: str, size: int, sample: b
             for count in frequencies if count
         )
 
-    if is_executable and matches:
+    if has_eicar:
+        verdict, severity = "Malicious", "High"
+        summary = "EICAR standard antivirus test signature was detected in this file."
+    elif is_executable and matches:
         verdict, severity = "Suspicious", "Medium"
         summary = "Executable content plus suspicious execution or download-related strings was found."
     elif is_executable:
         verdict, severity = "Inconclusive", "Unknown"
         summary = "Executable content was detected, but no suspicious static strings were identified."
-    elif (is_script or is_archive) and matches:
+    elif matches:
         verdict, severity = "Suspicious", "Medium"
-        summary = "Script/archive content plus suspicious execution or download-related strings was found."
+        summary = "Suspicious execution or download-related strings were found in this file."
     elif is_script or is_archive:
         verdict, severity = "Inconclusive", "Unknown"
         summary = "Script or archive content was detected. Static reputation checking is incomplete."
-    elif content_type.startswith("text/") or name.endswith((".txt", ".json", ".html", ".css", ".jsx", ".ts", ".tsx")):
+    elif content_type.startswith(("text/", "image/")) or name.endswith((
+        ".txt", ".json", ".csv", ".md", ".html", ".css", ".jsx", ".ts", ".tsx",
+        ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".docx", ".xlsx",
+    )):
         verdict, severity = "No static indicators", "Low"
-        summary = "No executable or suspicious malware indicators were found in this text file."
+        summary = "No executable or suspicious malware indicators were found in this file."
     elif sample and entropy >= 7.5:
         verdict, severity = "Inconclusive", "Unknown"
         summary = "The file has high entropy, which is common for packed or encrypted content."
@@ -233,7 +240,7 @@ async def analyze_malware(request: Request, file: UploadFile = File(...)):
         bytes(sample),
     )
 
-    if vt_result["verdict"] == "Malicious":
+    if vt_result["verdict"] == "Malicious" or static_triage["verdict"] == "Malicious":
         verdict, severity = "Malicious", "High"
     elif vt_result["verdict"] == "Suspicious":
         verdict, severity = "Suspicious", "Medium"

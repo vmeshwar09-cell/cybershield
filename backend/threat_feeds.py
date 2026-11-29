@@ -214,14 +214,20 @@ def _feed_result(indicator: dict) -> dict:
     kind = indicator["type"].strip().casefold()
     host, validation_error = _public_indicator(indicator)
     if validation_error:
+        is_private_ip = "private, reserved," in validation_error.casefold()
         return {
             "type": indicator["type"],
             "value": indicator["value"],
-            "verdict": "Check unavailable",
-            "severity": "Unknown",
+            "verdict": "Private Network (Not Malicious)" if is_private_ip else "Check unavailable",
+            "severity": "Low" if is_private_ip else "Unknown",
             "status": "not_eligible",
             "sources": [],
-            "details": validation_error,
+            "details": (
+                f"{indicator['value']} is a private/local network address (internal LAN or loopback). "
+                "Private network IPs are not routed on the public internet and are not flagged as external threats."
+                if is_private_ip
+                else validation_error
+            ),
             "checked_at": None,
         }
 
@@ -422,7 +428,7 @@ def analyze_indicators(indicators: list[dict]) -> dict:
             dns_res = check_host_resolution(target_host)
             feed_result["dns_resolution"] = dns_res
             if not dns_res["exists"]:
-                if feed_result["verdict"] not in {"Malicious"}:
+                if feed_result["verdict"] not in {"Malicious", "Private Network (Not Malicious)"}:
                     feed_result.update({
                         "verdict": "Unregistered / Inactive Domain (NXDOMAIN)",
                         "severity": "Medium",
@@ -439,6 +445,8 @@ def analyze_indicators(indicators: list[dict]) -> dict:
         verdict, severity = "Suspicious", "Medium"
     elif results and all(item["verdict"] == "No detections" for item in results):
         verdict, severity = "No detections", "Low"
+    elif results and all(item["verdict"] == "Private Network (Not Malicious)" for item in results):
+        verdict, severity = "Private Network (Not Malicious)", "Low"
     elif results and all(item["status"] == "checked" for item in results):
         verdict, severity = "No known threat match", "Unknown"
     elif results and any(item["status"] in {"checked", "reported", "listed"} for item in results):
