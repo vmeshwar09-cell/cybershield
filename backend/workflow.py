@@ -15,8 +15,8 @@ class ThreatState(TypedDict):
     report: str
 
 
-def investigate(alert):
-    save_alert(alert)
+def investigate(alert, user_id="default"):
+    save_alert(alert, user_id=user_id)
     related = find_related(alert["id"])
 
     if related:

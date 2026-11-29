@@ -162,8 +162,9 @@ def health():
 
 
 @app.get("/alerts")
-def list_alerts():
-    alerts = get_alerts()
+def list_alerts(request: Request):
+    user_id = request.headers.get("x-user-id") or None
+    alerts = get_alerts(user_id=user_id)
     for alert in alerts:
         if not alert.get("verdict") or alert.get("verdict") == "Not checked":
             alert["verdict"] = "Historical result unavailable"
@@ -192,7 +193,8 @@ def startup():
 
 
 @app.post("/malware/analyze")
-async def analyze_malware(file: UploadFile = File(...)):
+async def analyze_malware(request: Request, file: UploadFile = File(...)):
+    user_id = request.headers.get("x-user-id") or "default"
     md5 = hashlib.md5()
     sha1 = hashlib.sha1()
     sha256 = hashlib.sha256()
@@ -261,7 +263,7 @@ async def analyze_malware(file: UploadFile = File(...)):
             "total_indicators": 1,
         },
     }
-    result = investigate(alert)
+    result = investigate(alert, user_id=user_id)
 
     return {
         "filename": file.filename or "unnamed file",
@@ -281,7 +283,8 @@ async def analyze_malware(file: UploadFile = File(...)):
 
 
 @app.post("/malware/analyze-indicator")
-def analyze_malware_indicator(indicator: Indicator):
+def analyze_malware_indicator(request: Request, indicator: Indicator):
+    user_id = request.headers.get("x-user-id") or "default"
     kind = indicator.type.strip().casefold()
     value = indicator.value.strip()
     if not kind or not value:
@@ -308,7 +311,7 @@ def analyze_malware_indicator(indicator: Indicator):
         "severity": assessment["severity"],
         "threat_intel": assessment,
     }
-    result = investigate(alert)
+    result = investigate(alert, user_id=user_id)
     
     return {
         "indicator": normalized_indicator,
@@ -324,7 +327,8 @@ def analyze_malware_indicator(indicator: Indicator):
 
 # ANALYZE SECURITY ALERT
 @app.post("/analyze")
-def analyze_alert(data: Alert):
+def analyze_alert(request: Request, data: Alert):
+    user_id = request.headers.get("x-user-id") or "default"
 
     try:
 
@@ -381,7 +385,7 @@ def analyze_alert(data: Alert):
                 "related": [],
             }
         else:
-            result = investigate(alert)
+            result = investigate(alert, user_id=user_id)
 
         return {
 

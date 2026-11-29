@@ -46,8 +46,9 @@ def create_constraints():
 
 
 # SAVE SECURITY ALERT
-def save_alert(alert):
+def save_alert(alert, user_id="default"):
     global alerts_store
+    alert["user_id"] = user_id or "default"
     if not database_available:
         alerts_store[alert["id"]] = alert
         for indicator in alert["indicators"]:
@@ -62,7 +63,8 @@ def save_alert(alert):
         a.created_at = $created_at,
         a.severity = $severity,
         a.verdict = $verdict,
-        a.threat_intel_json = $threat_intel_json
+        a.threat_intel_json = $threat_intel_json,
+        a.user_id = $user_id
 
     WITH a
     UNWIND $indicators AS item
@@ -86,7 +88,8 @@ def save_alert(alert):
             severity=alert["severity"],
             verdict=alert["verdict"],
             threat_intel_json=json.dumps(alert["threat_intel"]),
-            indicators=alert["indicators"]
+            indicators=alert["indicators"],
+            user_id=alert["user_id"]
         )
 
 
@@ -112,16 +115,20 @@ def save_analysis_result(alert_id, report, related):
         )
 
 
-def get_alerts():
+def get_alerts(user_id=None):
     if not database_available:
+        all_alerts = list(alerts_store.values())
+        if user_id:
+            all_alerts = [a for a in all_alerts if a.get("user_id") == user_id]
         return sorted(
-            alerts_store.values(),
+            all_alerts,
             key=lambda alert: alert["created_at"],
             reverse=True
         )
 
     query = """
     MATCH (a:Alert)
+    WHERE $user_id IS NULL OR a.user_id = $user_id
     OPTIONAL MATCH (a)-[:CONTAINS]->(i:Indicator)
     RETURN a.id AS id,
            a.type AS type,
@@ -132,13 +139,14 @@ def get_alerts():
            a.created_at AS created_at,
            a.report AS report,
            a.related_count AS related_count,
+           a.user_id AS user_id,
            collect(DISTINCT {type: i.type, value: i.value}) AS indicators
     ORDER BY a.created_at DESC
     """
 
     with driver.session() as session:
         alerts = []
-        for record in session.run(query):
+        for record in session.run(query, user_id=user_id):
             alert = {
                 **dict(record),
                 "threat_intel": json.loads(record["threat_intel_json"])

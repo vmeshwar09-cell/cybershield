@@ -941,8 +941,29 @@
     const LOCAL_API  = 'http://127.0.0.1:8000';
     const API = IS_LOCAL ? LOCAL_API : TUNNEL_API;
 
+    function getCurrentUserEmail() {
+      try {
+        const u = localStorage.getItem("cybershield_authenticated_user");
+        if (u) {
+          const parsed = JSON.parse(u);
+          return parsed.email || "";
+        }
+      } catch(e) {}
+      return "";
+    }
+
     // apiFetch: on non-local, tries tunnel first; on failure retries local backend
     async function apiFetch(path, options = {}) {
+      options.headers = options.headers || {};
+      const email = getCurrentUserEmail();
+      if (email) {
+        if (options.headers instanceof Headers) {
+          options.headers.set("x-user-id", email);
+        } else {
+          options.headers["x-user-id"] = email;
+        }
+      }
+
       if (IS_LOCAL) {
         return fetch(LOCAL_API + path, options);
       }
