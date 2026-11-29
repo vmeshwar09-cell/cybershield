@@ -2,7 +2,7 @@
 import hashlib
 import math
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from pydantic import BaseModel

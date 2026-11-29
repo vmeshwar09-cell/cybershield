@@ -10,9 +10,10 @@ URI = os.getenv("NEO4J_URI")
 USER = os.getenv("NEO4J_USER")
 PASSWORD = os.getenv("NEO4J_PASSWORD")
 
-driver = GraphDatabase.driver(
-    URI,
-    auth=(USER, PASSWORD)
+driver = (
+    GraphDatabase.driver(URI, auth=(USER, PASSWORD))
+    if URI and USER and PASSWORD
+    else None
 )
 
 alerts_store = {}
@@ -23,6 +24,9 @@ database_available = False
 # CHECK DATABASE CONNECTION
 def check_connection():
     global database_available
+    if driver is None:
+        database_available = False
+        return False
     try:
         driver.verify_connectivity()
         database_available = True
@@ -34,6 +38,8 @@ def check_connection():
 
 # CREATE DATABASE CONSTRAINT
 def create_constraints():
+    if driver is None:
+        return
 
     query = """
     CREATE CONSTRAINT indicator_unique IF NOT EXISTS
