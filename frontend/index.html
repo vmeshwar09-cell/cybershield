@@ -1053,7 +1053,7 @@
         });
 
         const suspiciousVerdicts = ["malicious", "suspicious", "high", "undeliverable", "disposable"];
-        const verifiedVerdicts = ["valid", "no detections", "harmless", "no static indicators", "low"];
+        const verifiedVerdicts = ["valid", "no detections", "harmless", "no static indicators", "private network", "low"];
 
         const dayData = days.map(date => {
           const dayAlerts = alerts.filter(alert => {
@@ -1063,6 +1063,7 @@
           const suspiciousCount = dayAlerts.filter(a => {
             const v = String(a.verdict || "").toLowerCase();
             const s = String(a.severity || "").toLowerCase();
+            if (v.includes("not malicious") || v.includes("private network")) return false;
             return suspiciousVerdicts.some(term => v.includes(term) || s.includes(term));
           }).length;
           const verifiedCount = dayAlerts.filter(a => {
