@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBERSHIELD - Threat Intelligence</title>
+  <style>
+    :root {
+      --bg: #080d18;
+      --sidebar: #0b1120;
+      --panel: #101827;
+      --panel-2: #151f31;
+      --border: #202b3d;
+      --text: #edf3fb;
+      --muted: #8d9bb0;
+      --green: #27dfae;
+      --green-soft: rgba(39, 223, 174, .11);
+      --red: #ff6675;
+      --amber: #ffc56f;
+      --blue: #78a1ff;
+      --shadow: 0 18px 45px rgba(0, 0, 0, .16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 78% -20%, rgba(56, 112, 170, .10), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(39, 223, 174, .18);
+      outline-offset: 2px;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 248px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: rgba(11, 17, 32, .96);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      margin: 2px 8px 42px;
+    }
+
+    .brand h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 1.6px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 42px;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 0 10px rgba(39, 223, 174, .18));
+    }
+
+    .nav-title {
+      color: #66758b;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      margin: 12px 12px 9px;
+    }
+
+    .nav {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 11px 13px;
+      margin: 4px 0;
+      border-radius: 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+
+    .nav:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .nav.active {
+      background: var(--green-soft);
+      border-color: rgba(39, 223, 174, .10);
+      color: var(--green);
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--green);
+    }
+
+    main {
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 76px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 32px;
+      background: rgba(8, 13, 24, .88);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar h3,
+    .topbar p {
+      margin: 0;
+    }
+
+    .topbar h3 {
+      font-size: 15px;
+    }
+
+    .topbar p {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .topbar-copy {
+      flex: 1;
+    }
+
+    .status {
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .4px;
+      border: 1px solid rgba(39, 223, 174, .16);
+      background: rgba(39, 223, 174, .06);
+      padding: 9px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .content {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 30px 32px 44px;
+    }
+
+    .heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .heading h1 {
+      margin: 0 0 7px;
+      font-size: clamp(24px, 3vw, 30px);
+      letter-spacing: -.5px;
+    }
+
+    .heading p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .live {
+      color: var(--green);
+      background: rgba(39, 223, 174, .06);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .6px;
+      border: 1px solid rgba(39, 223, 174, .18);
+      padding: 8px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .stat,
+    .panel {
+      background: linear-gradient(145deg, rgba(16, 24, 39, .98), rgba(13, 20, 33, .98));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 18px 16px;
+    }
+
+    .stat::after {
+      content: "";
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      right: -36px;
+      top: -36px;
+      border-radius: 50%;
+      background: rgba(39, 223, 174, .07);
+    }
+
+    .stat small {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .stat h2 {
+      font-size: 30px;
+      margin: 8px 0 3px;
+      letter-spacing: -.7px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    .panel h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: #74849a;
+      font-size: 10px;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+
+    td {
+      color: #dbe4f0;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    tbody tr {
+      transition: .15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, .018);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .risk {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .high,
+    .critical,
+    .malicious {
+      background: rgba(255, 89, 100, .15);
+      color: #ff8991;
+    }
+
+    .medium,
+    .suspicious {
+      background: rgba(255, 184, 77, .13);
+      color: #ffcf82;
+    }
+
+    .low,
+    .no-detections {
+      background: rgba(39, 223, 174, .10);
+      color: #74eccb;
+    }
+
+    .unknown,
+    .not-checked,
+    .inconclusive {
+      background: rgba(148, 163, 184, .15);
+      color: #cbd5e1;
+    }
+
+    .bars {
+      display: flex;
+      align-items: end;
+      gap: 14px;
+      height: 180px;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px 0;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar {
+      width: 100%;
+      max-width: 44px;
+      background: linear-gradient(180deg, var(--green), #159578);
+      border-radius: 6px 6px 0 0;
+      box-shadow: 0 0 18px rgba(39, 223, 174, .08);
+    }
+
+    .bar-label {
+      color: var(--muted);
+      font-size: 11px;
+      height: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      color: #9eabc0;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      background: #0a1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 12px 13px;
+      transition: .15s ease;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: rgba(39, 223, 174, .55);
+      background: #0c1424;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .action {
+      background: linear-gradient(135deg, #34e6b7, #1cc99b);
+      color: #06241d;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(39, 223, 174, .12);
+      transition: .15s ease;
+    }
+
+    .action:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(39, 223, 174, .18);
+    }
+
+    .action:disabled {
+      opacity: .55;
+      cursor: wait;
+      transform: none;
+    }
+
+    .malware-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .upload-zone {
+      min-height: 240px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px dashed rgba(39, 223, 174, .32);
+      border-radius: 10px;
+      background: rgba(39, 223, 174, .035);
+      padding: 24px;
+    }
+
+    .upload-zone.dragging {
+      background: rgba(39, 223, 174, .09);
+      border-color: var(--green);
+    }
+
+    .upload-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      background: rgba(39, 223, 174, .10);
+      color: var(--green);
+      font-size: 24px;
+    }
+
+    .upload-zone p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .upload-zone input {
+      display: none;
+    }
+
+    .hash-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .hash-row {
+      border: 1px solid var(--border);
+      background: #0a1120;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .hash-row small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .hash-row code {
+      display: block;
+      overflow-wrap: anywhere;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #dbe4f0;
+    }
+
+    .engine-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .engine-stat {
+      border: 1px solid var(--border);
+      background: #0a1120;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .engine-stat small {
+      color: var(--muted);
+    }
+
+    .engine-stat b {
+      display: block;
+      margin-top: 5px;
+      font-size: 20px;
+    }
+
+    .result {
+      margin-top: 16px;
+      padding: 14px;
+      background: #0a1120;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      line-height: 1.55;
+    }
+
+    .help-panel {
+      margin-bottom: 16px;
+      border-left: 3px solid var(--blue);
+      line-height: 1.65;
+    }
+
+    .help-panel p {
+      margin: 8px 0;
+      color: var(--muted);
+    }
+
+    code {
+      color: #b7c8ff;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+
+    .alert-card {
+      margin-bottom: 14px;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    @media (max-width: 1100px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        transform: translateX(-100%);
+        width: 248px;
+        transition: transform .22s ease;
+        box-shadow: 20px 0 50px rgba(0, 0, 0, .35);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        background: rgba(3, 7, 14, .62);
+      }
+
+      .sidebar-backdrop.open {
+        display: block;
+      }
+
+      .menu-toggle {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        padding: 0 20px;
+      }
+
+      .content {
+        padding: 24px 20px 36px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        height: 68px;
+      }
+
+      .topbar p {
+        display: none;
+      }
+
+      .status {
+        font-size: 0;
+        width: 10px;
+        height: 10px;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--green);
+        border: 0;
+        box-shadow: 0 0 12px rgba(39, 223, 174, .5);
+      }
+
+      .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .stat {
+        padding: 14px;
+      }
+
+      .stat h2 {
+        font-size: 25px;
+      }
+
+      .heading {
+        align-items: start;
+      }
+
+      .live {
+        display: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .malware-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .engine-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .bars {
+        gap: 7px;
+      }
+
+      .content {
+        padding: 20px 14px 32px;
+      }
+    }
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 20%, rgba(39, 223, 174, 0.12), transparent 45%), rgba(8, 13, 24, 0.96);
+      backdrop-filter: blur(20px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity .25s ease, visibility .25s ease;
+    }
+    .login-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(155deg, rgba(16, 24, 39, .98), rgba(11, 17, 32, .98));
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 60px rgba(0,0,0,.6);
+      border-radius: 16px;
+      padding: 38px 32px;
+      text-align: center;
+    }
+    .login-logo {
+      width: 58px;
+      height: 64px;
+      margin: 0 auto 16px;
+      filter: drop-shadow(0 0 16px rgba(39, 223, 174, 0.3));
+    }
+    .google-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #ffffff;
+      color: #1a1a1a;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 24px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+      transition: transform .15s ease, background .15s ease;
+    }
+    .google-btn:hover {
+      background: #f1f3f4;
+      transform: translateY(-1px);
+    }
+    .google-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+      transform: none;
+    }
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(16, 24, 39, 0.7);
+      border: 1px solid var(--border);
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+    }
+    .user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--green);
+      object-fit: cover;
+    }
+    .signout-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: color .15s;
+    }
+    .signout-btn:hover {
+      color: var(--red);
+    }
+    .config-trigger {
+      display: inline-block;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+</head>
+
+<body>
+  <!-- Early session check: hide login overlay immediately if cached user exists (prevents flash) -->
+  <script>
+    (function() {
+      try {
+        var cached = localStorage.getItem('cybershield_authenticated_user');
+        if (cached && JSON.parse(cached).email) {
+          document.addEventListener('DOMContentLoaded', function() {
+            var el = document.getElementById('login-overlay');
+            if (el) el.classList.add('hidden');
+          });
+        }
+      } catch(e) {}
+    })();
+  </script>
+  <!-- FIREBASE GOOGLE LOGIN OVERLAY -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <svg class="login-logo" viewBox="0 0 48 52" role="img" aria-label="CyberShield logo" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="shield-gradient-login" x1="8" y1="4" x2="39" y2="47" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#55f2c5" />
+            <stop offset="1" stop-color="#24a9ff" />
+          </linearGradient>
+        </defs>
+        <path d="M24 3 43 10v13c0 12-7.4 20.7-19 26C12.4 43.7 5 35 5 23V10L24 3Z" fill="#102535" stroke="url(#shield-gradient-login)" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M24 10 36 14v9c0 8.5-4.5 14.8-12 19-7.5-4.2-12-10.5-12-19v-9l12-4Z" fill="url(#shield-gradient-login)" fill-opacity=".12" />
+        <path d="M15 26h6l3-8 4.5 16 3-8H36" fill="none" stroke="#55f2c5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h2 style="margin:0 0 6px;letter-spacing:1px">CYBERSHIELD</h2>
+      <p style="margin:0;color:var(--muted);font-size:13px">Unified Cyber Threat Intelligence Platform</p>
+
+      <div style="margin-top:28px;text-align:left;background:#09101d;border:1px solid var(--border);border-radius:10px;padding:14px">
+        <div style="font-size:12px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px">
+          <span style="font-size:16px">🔒</span> Secure Operator Authentication
+        </div>
+        <p style="margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.5">
+          Sign in with your Google desktop account to authenticate and access live threat intelligence feeds, incident alerts, and file sandbox tools.
+        </p>
+      </div>
+
+      <button class="google-btn" id="google-login-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div id="login-error" style="color:var(--red);font-size:11px;margin-top:12px;display:none;line-height:1.5"></div>
+
+      <!-- Demo fallback email form (shown when no real Firebase keys configured) -->
+      <div id="demo-login-form" style="display:none;margin-top:18px;text-align:left">
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px">Your Google Account Email</label>
+        <input id="demo-email-input" type="email" placeholder="you@gmail.com"
+          style="width:100%;padding:10px 12px;background:#09101d;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;transition:border .15s"
+          onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
+        <button id="demo-submit-btn" class="google-btn" style="margin-top:10px;background:var(--green);color:#060c18;font-size:13px">
+          &#x2192; Enter Dashboard
+        </button>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted);text-align:center">
+          Demo mode &mdash; no verification. Add Firebase config below for real Google auth.
+        </div>
+      </div>
+
+      <div>
+        <span class="config-trigger" id="toggle-firebase-config">⚙ Firebase Setup & Configuration</span>
+      </div>
+
+      <div id="firebase-config-panel" style="display:none;margin-top:16px;text-align:left;background:#09101d;border:1px solid var(--border);border-radius:8px;padding:14px">
+        <small style="color:var(--muted);display:block;margin-bottom:8px">Paste your Firebase Project Web Configuration JSON:</small>
+        <textarea id="firebase-config-input" style="font-size:11px;min-height:90px" placeholder='{"apiKey": "AIzaSy...", "authDomain": "myproject.firebaseapp.com", "projectId": "myproject"}'></textarea>
+        <button class="action" id="save-firebase-config" style="margin-top:8px;padding:8px 12px;font-size:11px">Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 52" role="img" aria-label="CyberShield logo"
+          xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="shield-gradient" x1="8" y1="4" x2="39" y2="47" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#55f2c5" />
+              <stop offset="1" stop-color="#24a9ff" />
+            </linearGradient>
+          </defs>
+          <path d="M24 3 43 10v13c0 12-7.4 20.7-19 26C12.4 43.7 5 35 5 23V10L24 3Z" fill="#102535"
+            stroke="url(#shield-gradient)" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M24 10 36 14v9c0 8.5-4.5 14.8-12 19-7.5-4.2-12-10.5-12-19v-9l12-4Z" fill="url(#shield-gradient)"
+            fill-opacity=".12" />
+          <path d="M15 26h6l3-8 4.5 16 3-8H36" fill="none" stroke="#55f2c5" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+        <h2>CYBERSHIELD</h2>
+      </div>
+      <div class="nav-title">MAIN MENU</div>
+      <button class="nav active" data-page="dashboard">▦ Dashboard</button>
+      <button class="nav" data-page="alerts">⚠ Security Alerts</button>
+      <button class="nav" data-page="malware">♢ Malware & Threat Analysis</button>
+    </aside>
+    <main>
+      <header class="topbar">
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+        <div class="topbar-copy">
+          <h3 id="page-title">Dashboard</h3>
+          <p>Unified Cyber Threat Intelligence Platform</p>
+        </div>
+        <div id="user-container" style="display:flex;align-items:center;gap:12px">
+          <div class="status">● SYSTEM ONLINE</div>
+        </div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+  <script>
+    // Backend API: smart auto-detection
+    // If opened at 127.0.0.1 or localhost, use local backend directly.
+    // Otherwise (Firebase hosted), try tunnel first; fall back to local 127.0.0.1 (works when browser is on same machine as backend).
+    const IS_LOCAL = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+    const TUNNEL_API = 'https://authorized-design-grounds-paid.trycloudflare.com';
+    const LOCAL_API  = 'http://127.0.0.1:8000';
+    const API = IS_LOCAL ? LOCAL_API : TUNNEL_API;
+
+    // apiFetch: on non-local, tries tunnel first; on failure retries local backend
+    async function apiFetch(path, options = {}) {
+      if (IS_LOCAL) {
+        return fetch(LOCAL_API + path, options);
+      }
+      try {
+        const r = await fetch(TUNNEL_API + path, options);
+        return r;
+      } catch (tunnelErr) {
+        try {
+          return await fetch(LOCAL_API + path, options);
+        } catch (localErr) {
+          throw tunnelErr;
+        }
+      }
+    }
+    const content = document.getElementById("content");
+    const title = document.getElementById("page-title");
+    let lastAnalysis = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function severityClass(severity) {
+      const value = String(severity || "unknown").toLowerCase();
+      return value.replace(/\s+/g, "-");
+    }
+
+    function intelligenceSummary(alert) {
+      const intelligence = alert.threat_intel || {};
+      const results = intelligence.indicators || [];
+      if (results.length) {
+        return results.map(item => {
+          const sources = (item.sources || []).map(name => {
+            const timestamp = item.source_timestamps?.[name];
+            if (!timestamp) return name;
+            const update = timestamp.updated_at
+              ? `feed updated ${timestamp.updated_at}`
+              : "feed update date not provided";
+            return `${name} (${update}; retrieved ${timestamp.retrieved_at})`;
+          });
+          const sourceList = sources.join(", ") || item.virustotal?.source || "source unavailable";
+          const vtFinding = item.virustotal && item.virustotal.status !== "not_configured"
+            ? ` VirusTotal: ${item.virustotal.verdict} (${item.virustotal.details})`
+            : "";
+          return `${item.type}: ${item.verdict} [${sourceList}] — ${item.details}${vtFinding}`;
+        }).join(" | ");
+      }
+      return intelligence.details || "No reputation result is stored for this alert.";
+    }
+
+    async function loadAlerts() {
+      const response = await apiFetch("/alerts");
+      if (!response.ok) throw new Error(`API returned ${response.status}`);
+      const data = await response.json();
+      return data.alerts || [];
+    }
+
+    const sidebar = document.querySelector(".sidebar");
+    const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+    const menuToggle = document.getElementById("menu-toggle");
+
+    async function dashboard() {
+      title.textContent = "Dashboard";
+      content.innerHTML = '<div class="panel">Loading submitted alert data...</div>';
+      try {
+        const alerts = await loadAlerts();
+        const indicatorCount = new Set(alerts.flatMap(alert =>
+          (alert.indicators || []).map(indicator => `${indicator.type}:${indicator.value}`)
+        )).size;
+        const unverifiedCount = alerts.filter(alert =>
+          !alert.threat_intel || !alert.threat_intel.checked_indicators
+        ).length;
+        const campaigns = alerts.filter(alert => Number(alert.related_count || alert.related?.length || 0) > 0).length;
+        const categories = Object.entries(alerts.reduce((counts, alert) => {
+          for (const indicator of alert.indicators || []) {
+            const type = indicator.type || "Unknown";
+            counts[type] = (counts[type] || 0) + 1;
+          }
+          return counts;
+        }, {})).sort((a, b) => b[1] - a[1]);
+        const days = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date();
+          date.setDate(date.getDate() - (6 - index));
+          return date;
+        });
+
+        const suspiciousVerdicts = ["malicious", "suspicious", "high", "undeliverable", "disposable"];
+        const verifiedVerdicts = ["valid", "no detections", "harmless", "no static indicators", "low"];
+
+        const dayData = days.map(date => {
+          const dayAlerts = alerts.filter(alert => {
+            const created = new Date(alert.created_at);
+            return created.toDateString() === date.toDateString();
+          });
+          const suspiciousCount = dayAlerts.filter(a => {
+            const v = String(a.verdict || "").toLowerCase();
+            const s = String(a.severity || "").toLowerCase();
+            return suspiciousVerdicts.some(term => v.includes(term) || s.includes(term));
+          }).length;
+          const verifiedCount = dayAlerts.filter(a => {
+            const v = String(a.verdict || "").toLowerCase();
+            const s = String(a.severity || "").toLowerCase();
+            return verifiedVerdicts.some(term => v.includes(term) || s.includes(term));
+          }).length;
+          return {
+            date,
+            total: dayAlerts.length,
+            suspicious: suspiciousCount,
+            verified: verifiedCount,
+          };
+        });
+
+        const maxVal = Math.max(1, ...dayData.map(d => Math.max(d.suspicious, d.verified, d.total)));
+        const chartHeight = 160;
+        const chartWidth = 560;
+        const colWidth = chartWidth / 7;
+
+        // Generate line path for verified activities
+        const linePoints = dayData.map((d, i) => {
+          const x = i * colWidth + colWidth / 2;
+          const y = chartHeight - (d.verified / maxVal) * (chartHeight - 30) - 15;
+          return { x, y, count: d.verified };
+        });
+        const linePathStr = linePoints.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+        const recent = alerts;
+
+        content.innerHTML = `
+          <div class="heading"><div><h1>Security Overview</h1><p>Comprehensive monitoring of all security checks, activities, and alerts.</p></div><span class="live">● LIVE MONITORING</span></div>
+          <div class="panel help-panel"><h3>How reputation checks work</h3><p>Public IPs are checked against abuse.ch Feodo Tracker for known botnet command-and-control IPs. Domains and URLs are checked against OpenPhish’s phishing feed. If configured, VirusTotal adds multi-vendor reports for supported indicators. These sources have limited coverage: “No known threat match” is not proof that an indicator is safe.</p><p><b>Privacy:</b> Public feeds are downloaded by the backend and indicators are matched locally. VirusTotal queries may be added to its community dataset; do not submit confidential, personal, or internal indicators. Private/reserved IPs and example/local domains are not queried.</p></div>
+          ${lastAnalysis ? `<div class="panel" style="margin-bottom:18px;border-left:3px solid #18d7a3"><h3>Latest Indicator Reputation Result</h3><p style="margin-top:10px"><b>${escapeHtml(lastAnalysis.indicators.map(item => `${item.type}: ${item.value}`).join(", "))}</b> · <span class="risk ${severityClass(lastAnalysis.verdict)}">${escapeHtml(lastAnalysis.verdict)}</span> · Severity: ${escapeHtml(lastAnalysis.severity)}</p>${lastAnalysis.description ? `<p style="margin-top:8px">${escapeHtml(lastAnalysis.description)}</p>` : ""}<p style="margin-top:8px"><b>Provider findings:</b> ${escapeHtml(intelligenceSummary(lastAnalysis))}</p></div>` : ""}
+          <div class="stats">
+            <div class="stat"><small>Total Alerts</small><h2>${alerts.length}</h2><small>Submitted analyses</small></div>
+            <div class="stat"><small>Malicious matches</small><h2>${alerts.filter(alert => alert.verdict === "Malicious").length}</h2><small>${unverifiedCount} alert(s) need a usable result; no match does not prove safe</small></div>
+            <div class="stat"><small>Connected Indicators</small><h2>${indicatorCount}</h2><small>Unique submitted indicators</small></div>
+            <div class="stat"><small>Related Campaign Alerts</small><h2>${campaigns}</h2><small>Alerts with matches</small></div>
+          </div>
+          <div class="grid">
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <div>
+                  <h3 style="margin:0">Threat Analytics: Suspicious vs Verified</h3>
+                  <div class="panel-sub" style="margin:4px 0 0">Daily breakdown of suspicious activities (Bars) and verified safe events (Line)</div>
+                </div>
+                <div style="display:flex;gap:12px;font-size:11px">
+                  <span style="display:flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;background:#ff6675;border-radius:3px"></span> Suspicious Bar</span>
+                  <span style="display:flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:3px;background:#27dfae"></span> Verified Line</span>
+                </div>
+              </div>
+              <div style="position:relative;width:100%;height:${chartHeight + 35}px">
+                <svg viewBox="0 0 ${chartWidth} ${chartHeight + 35}" style="width:100%;height:100%;overflow:visible">
+                  <!-- Grid lines -->
+                  <line x1="0" y1="${chartHeight}" x2="${chartWidth}" y2="${chartHeight}" stroke="var(--border)" stroke-dasharray="3 3"/>
+                  <line x1="0" y1="${chartHeight / 2}" x2="${chartWidth}" y2="${chartHeight / 2}" stroke="var(--border)" stroke-dasharray="3 3" opacity="0.5"/>
+                  
+                  <!-- Suspicious Activity Bars -->
+                  ${dayData.map((d, i) => {
+          const barW = Math.min(26, colWidth * 0.42);
+          const barH = Math.max(d.suspicious > 0 ? 6 : 0, (d.suspicious / maxVal) * (chartHeight - 30));
+          const x = i * colWidth + (colWidth / 2) - barW / 2;
+          const y = chartHeight - barH;
+          return `
+                      <g>
+                        <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="url(#suspiciousGradient)">
+                          <title>${days[i].toLocaleDateString()}: ${d.suspicious} suspicious event(s)</title>
+                        </rect>
+                        ${d.suspicious > 0 ? `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" fill="#ff8991" font-size="10" font-weight="700">${d.suspicious}</text>` : ""}
+                        <text x="${i * colWidth + colWidth / 2}" y="${chartHeight + 20}" text-anchor="middle" fill="#8d9bb0" font-size="11">${days[i].toLocaleDateString(undefined, { weekday: "short" })}</text>
+                      </g>
+                    `;
+        }).join("")}
+
+                  <!-- Verified Trend Line -->
+                  <path d="${linePathStr}" fill="none" stroke="#27dfae" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  ${linePoints.map((p, i) => `
+                    <g>
+                      <circle cx="${p.x}" cy="${p.y}" r="4" fill="#080d18" stroke="#27dfae" stroke-width="2.5">
+                        <title>${days[i].toLocaleDateString()}: ${p.count} verified clean event(s)</title>
+                      </circle>
+                      ${p.count > 0 ? `<text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="#27dfae" font-size="10" font-weight="700">${p.count}</text>` : ""}
+                    </g>
+                  `).join("")}
+
+                  <defs>
+                    <linearGradient id="suspiciousGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ff6675"/>
+                      <stop offset="100%" stop-color="#b82d3b"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            </div>
+            <div class="panel"><h3>Indicator Types Checked</h3><div class="panel-sub">By submitted indicator type</div>
+              ${categories.length ? categories.map(([type, count]) => `<p style="display:flex;justify-content:space-between;margin:18px 0 6px"><span>${escapeHtml(type)}</span><b>${count} (${Math.round(count / alerts.length * 100)}%)</b></p><div style="height:7px;background:#263249;border-radius:10px"><div style="width:${count / alerts.length * 100}%;height:100%;background:#18d7a3;border-radius:10px"></div></div>`).join("") : '<p class="panel-sub">No analyses submitted yet.</p>'}
+            </div>
+          </div>
+          <div class="panel"><h3>All Security Activities & Checks</h3>
+            ${recent.length ? `<div class="table-wrap"><table><thead><tr><th>Date & Time</th><th>Indicator checked</th><th>Context / Details</th><th>Threat verdict</th><th>Source & DNS findings</th></tr></thead><tbody>${recent.map(alert => `<tr><td style="white-space:nowrap;font-size:11px;color:var(--muted)">${escapeHtml(new Date(alert.created_at).toLocaleString())}</td><td>${(alert.indicators || []).map(item => `<b>${escapeHtml(item.type)}:</b> ${escapeHtml(item.value)}`).join("<br>")}</td><td>${escapeHtml(alert.description || "—")}</td><td><span class="risk ${severityClass(alert.verdict)}">${escapeHtml(alert.verdict || "Unknown")}</span><br><small>Severity: ${escapeHtml(alert.severity || "Unknown")}</small></td><td>${escapeHtml(intelligenceSummary(alert))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="panel-sub">No activities logged yet. Check an IP, Email, URL, or File to see activities appear here.</p>'}
+          </div>`;
+      } catch (error) {
+        content.innerHTML = `<div class="panel">Could not load dashboard data: ${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    async function alerts() {
+      title.textContent = "Security Alerts";
+      content.innerHTML = '<div class="panel">Loading submitted alerts...</div>';
+      try {
+        const records = await loadAlerts();
+        content.innerHTML = `<div class="heading"><div><h1>Security Alerts</h1><p>Detailed log of identified threats and investigations.</p></div></div>
+          ${records.length ? records.map(alert => `<div class="panel alert-card">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3>${(alert.indicators || []).map(item => `${escapeHtml(item.type)}: ${escapeHtml(item.value)}`).join(", ") || "Indicator check"}</h3><div class="panel-sub">${escapeHtml(new Date(alert.created_at).toLocaleString())} · ID ${escapeHtml(alert.id)}</div></div><span><span class="risk ${severityClass(alert.verdict)}">${escapeHtml(alert.verdict || "Unknown")}</span><br><small>Severity: ${escapeHtml(alert.severity || "Unknown")}</small></span></div>
+            <p style="margin:10px 0"><b>Context:</b> ${escapeHtml(alert.description || "—")}</p>
+            <p style="margin-top:8px"><b>Threat intelligence findings:</b> ${escapeHtml(intelligenceSummary(alert))}</p>
+            <p style="margin-top:10px"><b>Analysis:</b> ${escapeHtml(alert.report || "Analysis result unavailable")}</p>
+            <p style="margin-top:6px"><b>Previously submitted alerts matched:</b> ${Number(alert.related_count || alert.related?.length || 0)}</p>
+            ${(alert.related || []).length ? `<ul>${alert.related.map(match => `<li>${escapeHtml(match.alert_type)} — shared indicator(s): ${match.shared_indicators.map(escapeHtml).join(", ")}</li>`).join("")}</ul>` : ""}
+          </div>`).join("") : '<div class="panel">No submitted alerts yet. Analyze an alert to see its details here.</div>'}`;
+      } catch (error) {
+        content.innerHTML = `<div class="panel">Could not load alerts: ${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function malware() {
+      title.textContent = "Malware Analysis";
+      content.innerHTML = `
+        <div class="heading">
+          <div><h1>Malware Analysis</h1><p>Calculate file hashes locally and check the SHA-256 with VirusTotal.</p></div>
+          <span class="live">● HASH-BASED CHECK</span>
+        </div>
+        <div class="panel help-panel">
+          <h3>Safe and limited analysis</h3>
+          <p>The file is hashed in memory and not retained by CYBERSHIELD. A 32 MB maximum applies. VirusTotal is queried only by SHA-256 when an API key is configured. A hash lookup does not execute or detonate the file and cannot replace full sandboxed malware analysis.</p>
+        </div>
+        <div class="malware-layout">
+          <div class="panel">
+            <h3>Select a file</h3>
+            <div class="upload-zone" id="upload-zone">
+              <div>
+                <div class="upload-icon">⇧</div>
+                <b>Drop a file here or choose it</b>
+                <p>Supported: any file up to 32 MB<br>MD5, SHA-1, and SHA-256 are calculated locally</p>
+                <button class="action" id="choose-file">Choose File</button>
+                <input type="file" id="malware-file">
+              </div>
+            </div>
+            <div id="malware-result" class="result" style="display:none"></div>
+          </div>
+          <div class="panel">
+            <h3>Analysis details</h3>
+            <div class="panel-sub">Hash and reputation result</div>
+            <div id="malware-details" class="hash-list">
+              <div class="hash-row"><small>MD5</small><code>Waiting for a file</code></div>
+              <div class="hash-row"><small>SHA-1</small><code>Waiting for a file</code></div>
+              <div class="hash-row"><small>SHA-256</small><code>Waiting for a file</code></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>Check an IP, email, or URL</h3>
+          <p class="panel-sub">IP addresses and URLs may be sent to VirusTotal. Email checks verify the public domain against the local phishing feed and query VirusTotal for domain reputation while protecting sender mailbox privacy.</p>
+          <div class="form-grid">
+            <div>
+              <label for="malware-indicator-type">Indicator Type</label>
+              <select id="malware-indicator-type">
+                <option value="IP">Public IP address</option>
+                <option value="Email">Email address</option>
+                <option value="URL">URL</option>
+              </select>
+            </div>
+            <div>
+              <label for="malware-indicator-value">Indicator Value</label>
+              <input id="malware-indicator-value" placeholder="e.g. 8.8.8.8, analyst@example.com, or https://example.com">
+            </div>
+          </div>
+          <button class="action" style="margin-top:14px" id="check-malware-indicator">Check Indicator</button>
+          <div id="malware-indicator-result" class="result" style="display:none"></div>
+          <div id="malware-indicator-details" class="hash-list" style="margin-top:12px"></div>
+        </div>`;
+
+      const input = document.getElementById("malware-file");
+      const choose = document.getElementById("choose-file");
+      const zone = document.getElementById("upload-zone");
+      const result = document.getElementById("malware-result");
+      const details = document.getElementById("malware-details");
+      const indicatorType = document.getElementById("malware-indicator-type");
+      const indicatorValue = document.getElementById("malware-indicator-value");
+      const checkIndicator = document.getElementById("check-malware-indicator");
+      const indicatorResult = document.getElementById("malware-indicator-result");
+      const indicatorDetails = document.getElementById("malware-indicator-details");
+
+      choose.onclick = () => input.click();
+      zone.ondragover = event => {
+        event.preventDefault();
+        zone.classList.add("dragging");
+      };
+      zone.ondragleave = () => zone.classList.remove("dragging");
+      zone.ondrop = event => {
+        event.preventDefault();
+        zone.classList.remove("dragging");
+        if (event.dataTransfer.files.length) analyzeFile(event.dataTransfer.files[0]);
+      };
+      input.onchange = () => {
+        if (input.files.length) analyzeFile(input.files[0]);
+      };
+      checkIndicator.onclick = analyzeIndicator;
+      indicatorValue.onkeydown = event => {
+        if (event.key === "Enter") analyzeIndicator();
+      };
+
+      async function analyzeIndicator() {
+        const type = indicatorType.value;
+        const value = indicatorValue.value.trim();
+        if (!value) {
+          indicatorResult.style.display = "block";
+          indicatorResult.textContent = "Enter an indicator value to check.";
+          return;
+        }
+        checkIndicator.disabled = true;
+        checkIndicator.textContent = "Checking...";
+        indicatorResult.style.display = "block";
+        indicatorResult.textContent = `Checking ${type}...`;
+        indicatorDetails.innerHTML = "";
+
+        try {
+          const response = await apiFetch("/malware/analyze-indicator", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type, value })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || `API returned ${response.status}`);
+
+          const item = data.result || {};
+          const vt = item.virustotal;
+          const email = ["email", "e-mail"].includes(type.toLowerCase());
+          const vtDetails = vt
+            ? `${vt.verdict}: ${vt.details}`
+            : data.virustotal_configured
+              ? "No VirusTotal result available."
+              : "VirusTotal is not configured.";
+          const emailInfo = item.email_validation;
+          const dnsInfo = item.dns_resolution;
+          indicatorResult.innerHTML = `
+            <b>${escapeHtml(type)}: ${escapeHtml(value)}</b>
+            · <span class="risk ${severityClass(data.verdict)}">${escapeHtml(data.verdict)}</span>
+            · Severity: ${escapeHtml(data.severity)}<br>
+            ${emailInfo ? `<b>Email Verification:</b> ${escapeHtml(emailInfo.deliverable)} (MX Active: ${emailInfo.has_mx ? "Yes" : "No"}, Disposable: ${emailInfo.is_disposable ? "Yes" : "No"})<br>` : ""}
+            ${dnsInfo ? `<b>DNS Existence:</b> ${dnsInfo.exists ? `Active (Resolved: ${escapeHtml(dnsInfo.ips.join(", "))})` : "Unregistered / Inactive (NXDOMAIN)"}<br>` : ""}
+            <b>Findings:</b> ${escapeHtml(item.details || "No details available.")}<br>
+            <b>VirusTotal:</b> ${escapeHtml(vtDetails)}`;
+          indicatorDetails.innerHTML = `
+            <div class="hash-row"><small>Indicator status</small><code>${escapeHtml(item.status || "unknown")}</code></div>
+            ${emailInfo && emailInfo.mx_records && emailInfo.mx_records.length ? `<div class="hash-row"><small>Mail Servers (MX)</small><code>${escapeHtml(emailInfo.mx_records.join(", "))}</code></div>` : ""}
+            ${dnsInfo && dnsInfo.ips && dnsInfo.ips.length ? `<div class="hash-row"><small>Resolved IP(s)</small><code>${escapeHtml(dnsInfo.ips.join(", "))}</code></div>` : ""}
+            <div class="hash-row"><small>Sources</small><code>${escapeHtml((item.sources || []).join(", ") || "No local feed result")}</code></div>`;
+          lastAnalysis = data.alert;
+        } catch (error) {
+          indicatorResult.textContent = `Analysis failed: ${error.message}`;
+        } finally {
+          checkIndicator.disabled = false;
+          checkIndicator.textContent = "Check Indicator";
+        }
+      }
+
+      async function analyzeFile(file) {
+        if (file.size > 32 * 1024 * 1024) {
+          result.style.display = "block";
+          result.textContent = "The file exceeds the 32 MB analysis limit.";
+          return;
+        }
+        choose.disabled = true;
+        choose.textContent = "Analyzing...";
+        result.style.display = "block";
+        result.textContent = `Analyzing ${file.name}...`;
+        details.innerHTML = '<div class="hash-row"><small>Status</small><code>Calculating file hashes</code></div>';
+
+        try {
+          const form = new FormData();
+          form.append("file", file);
+          const response = await apiFetch("/malware/analyze", { method: "POST", body: form });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || `API returned ${response.status}`);
+
+          const vt = data.virustotal || {};
+          const triage = data.static_triage || {};
+          result.innerHTML = `
+            <b>${escapeHtml(data.filename)}</b>
+            · <span class="risk ${severityClass(data.verdict)}">${escapeHtml(data.verdict)}</span>
+            · Severity: ${escapeHtml(data.severity)}<br>
+            <b>Local triage:</b> ${escapeHtml(triage.summary || "Not available")}<br>
+            ${escapeHtml(vt.status === "not_configured"
+            ? "VirusTotal is not configured. Configure VIRUSTOTAL_API_KEY for reputation coverage."
+            : (vt.details || "VirusTotal result unavailable."))}`;
+          details.innerHTML = `
+            <div class="hash-row"><small>MD5</small><code>${escapeHtml(data.md5)}</code></div>
+            <div class="hash-row"><small>SHA-1</small><code>${escapeHtml(data.sha1)}</code></div>
+            <div class="hash-row"><small>SHA-256</small><code>${escapeHtml(data.sha256)}</code></div>
+            <div class="hash-row"><small>Static analysis</small><code>${escapeHtml(triage.summary || "Not available")} (entropy ${escapeHtml(triage.entropy ?? "N/A")})</code></div>
+            ${triage.suspicious_strings && triage.suspicious_strings.length ? `<div class="hash-row"><small>Suspicious indicators</small><code>${escapeHtml(triage.suspicious_strings.join(", "))}</code></div>` : ""}
+            <div class="engine-grid">
+              <div class="engine-stat"><small>Malicious</small><b>${Number(vt.malicious || 0)}</b></div>
+              <div class="engine-stat"><small>Suspicious</small><b>${Number(vt.suspicious || 0)}</b></div>
+              <div class="engine-stat"><small>Harmless</small><b>${Number(vt.harmless || 0)}</b></div>
+              <div class="engine-stat"><small>Undetected</small><b>${Number(vt.undetected || 0)}</b></div>
+            </div>`;
+          lastAnalysis = data.alert;
+        } catch (error) {
+          result.textContent = `Analysis failed: ${error.message}`;
+        } finally {
+          choose.disabled = false;
+          choose.textContent = "Choose File";
+          input.value = "";
+        }
+      }
+    }
+
+
+    document.querySelectorAll(".nav").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".nav").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      ({ dashboard, alerts, malware }[button.dataset.page])();
+      sidebar.classList.remove("open");
+      sidebarBackdrop.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
+    }));
+
+    function toggleSidebar(open) {
+      sidebar.classList.toggle("open", open);
+      sidebarBackdrop.classList.toggle("open", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    menuToggle.addEventListener("click", () => {
+      toggleSidebar(!sidebar.classList.contains("open"));
+    });
+    sidebarBackdrop.addEventListener("click", () => toggleSidebar(false));
+
+    // --- FIREBASE GOOGLE AUTHENTICATION ---
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDZO3J1e51vtV0lVKfBNhnJB-TmjHq7cmU",
+      authDomain: "cybershield-38402.firebaseapp.com",
+      projectId: "cybershield-38402",
+      storageBucket: "cybershield-38402.firebasestorage.app",
+      messagingSenderId: "629970219958",
+      appId: "1:629970219958:web:06495b9166e1181e5c0717",
+      measurementId: "G-1STCSFKF60"
+    };
+
+    let firebaseConfig = null;
+    try {
+      const stored = localStorage.getItem("cybershield_firebase_config");
+      firebaseConfig = stored ? JSON.parse(stored) : DEFAULT_FIREBASE_CONFIG;
+    } catch {
+      firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+    }
+
+    let authInstance = null;
+    let googleProvider = null;
+
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length && firebaseConfig && firebaseConfig.apiKey) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        if (firebase.apps.length) {
+          authInstance = firebase.auth();
+          googleProvider = new firebase.auth.GoogleAuthProvider();
+          googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+          authInstance.onAuthStateChanged(user => {
+            renderAuthUser(user);
+          });
+        }
+      } catch (err) {
+        console.warn("Firebase initialization waiting for valid project keys:", err.message);
+      }
+    }
+
+    function renderAuthUser(user) {
+      const overlay = document.getElementById("login-overlay");
+      const userContainer = document.getElementById("user-container");
+      if (user) {
+        overlay.classList.add("hidden");
+        const photo = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || user.email || 'User')}&background=102535&color=27dfae`;
+        userContainer.innerHTML = `
+          <div class="user-profile" title="${escapeHtml(user.email)}">
+            <img class="user-avatar" src="${photo}" alt="Avatar" referrerpolicy="no-referrer">
+            <div style="font-size:12px;font-weight:700">${escapeHtml(user.displayName || user.email.split('@')[0])}</div>
+            <button class="signout-btn" id="logout-btn">Log Out</button>
+          </div>
+          <div class="status">● SYSTEM ONLINE</div>
+        `;
+        document.getElementById("logout-btn").onclick = () => {
+          if (authInstance) authInstance.signOut();
+          localStorage.removeItem("cybershield_authenticated_user");
+          renderAuthUser(null);
+        };
+        localStorage.setItem("cybershield_authenticated_user", JSON.stringify({
+          displayName: user.displayName,
+          email: user.email,
+          photoURL: user.photoURL
+        }));
+      } else {
+        const cached = localStorage.getItem("cybershield_authenticated_user");
+        if (cached) {
+          try {
+            const cachedUser = JSON.parse(cached);
+            renderAuthUser(cachedUser);
+            return;
+          } catch {}
+        }
+        overlay.classList.remove("hidden");
+        userContainer.innerHTML = `<div class="status">● SYSTEM LOCKED</div>`;
+      }
+    }
+
+    // Google Sign-In button
+    document.getElementById("google-login-btn").onclick = async () => {
+      const errBox = document.getElementById("login-error");
+      const btn = document.getElementById("google-login-btn");
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Connecting to Google...";
+
+      if (authInstance && googleProvider) {
+        try {
+          const result = await authInstance.signInWithPopup(googleProvider);
+          renderAuthUser(result.user);
+        } catch (error) {
+          errBox.style.display = "block";
+          errBox.textContent = `Google Sign-in failed: ${error.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg> Sign in with Google`;
+        }
+      } else {
+        // Show inline demo form instead of browser prompt
+        btn.disabled = false;
+        btn.innerHTML = `
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg> Sign in with Google`;
+        const demoForm = document.getElementById('demo-login-form');
+        if (demoForm) {
+          demoForm.style.display = demoForm.style.display === 'none' ? 'block' : 'none';
+          setTimeout(() => { const inp = document.getElementById('demo-email-input'); if (inp) inp.focus(); }, 50);
+        }
+      }
+    };
+
+    // Demo submit handler
+    const demoSubmitBtn = document.getElementById('demo-submit-btn');
+    if (demoSubmitBtn) {
+      demoSubmitBtn.onclick = () => {
+        const emailInput = document.getElementById('demo-email-input');
+        const email = emailInput ? emailInput.value.trim() : '';
+        if (!email || !email.includes('@')) {
+          const errBox = document.getElementById('login-error');
+          if (errBox) { errBox.style.display = 'block'; errBox.textContent = 'Please enter a valid email address.'; }
+          return;
+        }
+        const simulatedUser = {
+          displayName: email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+          email: email,
+          photoURL: ''
+        };
+        renderAuthUser(simulatedUser);
+      };
+      // Also allow pressing Enter in the email input
+      const demoEmailInput = document.getElementById('demo-email-input');
+      if (demoEmailInput) {
+        demoEmailInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') demoSubmitBtn.click();
+        });
+      }
+    }
+
+    // Firebase Config panel toggle
+    const configTrigger = document.getElementById("toggle-firebase-config");
+    const configPanel = document.getElementById("firebase-config-panel");
+    const configInput = document.getElementById("firebase-config-input");
+    const saveConfigBtn = document.getElementById("save-firebase-config");
+
+    if (false) { // config is hardcoded
+      configInput.value = JSON.stringify(firebaseConfig, null, 2);
+    }
+
+    configTrigger.onclick = () => {
+      configPanel.style.display = configPanel.style.display === "none" ? "block" : "none";
+    };
+
+    saveConfigBtn.onclick = () => {
+      try {
+        const parsed = JSON.parse(configInput.value.trim());
+        localStorage.setItem("cybershield_firebase_config", JSON.stringify(parsed));
+        alert("Firebase configuration saved! Reloading to apply...");
+        location.reload();
+      } catch (e) {
+        alert("Please enter a valid JSON object with apiKey, authDomain, projectId.");
+      }
+    };
+
+    initFirebase();
+
+    dashboard();
+  </script>
+</body>
+
+</html>
