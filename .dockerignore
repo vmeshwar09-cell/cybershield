@@ -1,0 +1,8 @@
+backend/.venv-run
+backend/venv
+backend/__pycache__
+backend/.env
+frontend
+.git
+.firebase
+node_modules
